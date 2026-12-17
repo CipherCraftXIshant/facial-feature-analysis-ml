@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facial Feature Analysis &amp; Age Prediction — AIML Project Explorer</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <p class="eyebrow">AIML Research Explorer · CE1 &amp; CE2</p>
+        <h1>Facial Feature Analysis &amp; Age Prediction</h1>
+        <p class="subtitle">
+          UTKFace geometric landmark pipeline (YuNet), classical regression &amp; classification benchmarks, and subgroup error-parity audit.
+        </p>
+      </div>
+      <div class="status-pill" id="api-status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Loading models…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-strip" aria-label="Project Summary Metrics">
+      <article class="kpi-card">
+        <p class="kpi-label">Clean Extracted Sample</p>
+        <p class="kpi-value" id="kpi-rows">2,998</p>
+        <p class="kpi-meta" id="kpi-split">2,398 train / 600 test (from 23,708 raw)</p>
+      </article>
+      <article class="kpi-card">
+        <p class="kpi-label">Selected Regression (1-SE)</p>
+        <p class="kpi-value" id="kpi-mae">14.72 yrs</p>
+        <p class="kpi-meta" id="kpi-r2">Multiple LR · Test R² = 0.1719</p>
+      </article>
+      <article class="kpi-card">
+        <p class="kpi-label">Polynomial Degree 2</p>
+        <p class="kpi-value" id="kpi-poly-mae">14.65 yrs</p>
+        <p class="kpi-meta" id="kpi-poly-r2">Test R² = 0.1785 (within 1-SE)</p>
+      </article>
+      <article class="kpi-card">
+        <p class="kpi-label">Life-Stage Classification</p>
+        <p class="kpi-value" id="kpi-clf">0.3486 F1</p>
+        <p class="kpi-meta">SVM RBF (balanced) · RF Acc = 52.5%</p>
+      </article>
+    </section>
+
+    <div class="tabs-shell">
+      <div class="tablist" role="tablist" aria-label="Project Explorer Sections">
+        <button type="button" role="tab" id="tab-sandbox" aria-selected="true" tabindex="0" data-panel="panel-sandbox">
+          Landmark &amp; Prediction Sandbox
+        </button>
+        <button type="button" role="tab" id="tab-benchmarks" aria-selected="false" tabindex="-1" data-panel="panel-benchmarks">
+          Model Benchmarks
+        </button>
+        <button type="button" role="tab" id="tab-fairness" aria-selected="false" tabindex="-1" data-panel="panel-fairness">
+          Fairness &amp; Ethics
+        </button>
+        <button type="button" role="tab" id="tab-gallery" aria-selected="false" tabindex="-1" data-panel="panel-gallery">
+          Visualizations Gallery (31)
+        </button>
+      </div>
+
+      <!-- TAB 1: SANDBOX -->
+      <section id="panel-sandbox" role="tabpanel" aria-labelledby="tab-sandbox" class="tab-panel">
+        <div class="panel-body">
+          <div class="callout callout-warning">
+            <strong>Research Prototype — Not for Deployment:</strong>
+            As concluded in Notebook 19, 2D facial geometry explains only ~11.5%–17.8% of age variance (MAE ≈ 14.7 years).
+            Use this sandbox to inspect YuNet landmark extraction, geometric ratios, and model behavior — not for real-world age verification.
+          </div>
+
+          <div class="sandbox-grid">
+            <!-- Left Column: Input (Image or Test Sample / Sliders) -->
+            <div class="card">
+              <h2>1. Input Face Image or Test Sample</h2>
+
+              <div class="upload-zone" id="upload-zone">
+                <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+                <label for="image-input" class="upload-label">
+                  <span class="upload-title">Upload a face photo (JPG / PNG / WebP)</span>
+                  <span class="upload-hint">Runs YuNet (<code>face_detection_yunet_2023mar.onnx</code>) locally to extract 5 landmarks &amp; bounding box</span>
+                  <span class="btn btn-primary">Choose Image</span>
+                </label>
+              </div>
+
+              <div id="image-preview-wrap" class="preview-wrap" hidden>
+                <img id="annotated-preview" alt="Uploaded face with detected YuNet bounding box and facial landmarks">
+                <p id="detection-meta" class="muted-meta"></p>
+              </div>
+
+              <hr class="divider">
+
+              <div class="field-group">
+                <label for="sample-select">Or load a real holdout record from <code>X_test.csv</code>:</label>
+                <select id="sample-select" class="select-input">
+                  <option value="">Select a test sample…</option>
+                </select>
+              </div>
+
+              <fieldset class="demographics-fieldset">
+                <legend>Demographic Inputs (Ablation Toggle)</legend>
+                <label class="checkbox-row" for="include-demographics">
+                  <input type="checkbox" id="include-demographics">
+                  <span>Include Gender &amp; Race features (compare Full Model vs. Geometry-Only)</span>
+                </label>
+                <div id="demographics-controls" class="two-col" hidden>
+                  <div class="field-group">
+                    <label for="gender-select">Gender</label>
+                    <select id="gender-select" class="select-input">
+                      <option value="0">Male (0)</option>
+                      <option value="1">Female (1)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="race-select">Race Category</label>
+                    <select id="race-select" class="select-input">
+                      <option value="0">White (Race_0)</option>
+                      <option value="1">Black (Race_1)</option>
+                      <option value="2">Asian (Race_2)</option>
+                      <option value="3">Indian (Race_3)</option>
+                      <option value="4">Others (Race_4)</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+
+              <details class="sliders-details" open>
+                <summary>Geometric Measurements &amp; Ratios (Editable)</summary>
+                <div class="sliders-grid" id="sliders-grid">
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="in-eye-distance">Eye Distance (px)</label>
+                      <output id="out-eye-distance" for="in-eye-distance">75.0</output>
+                    </div>
+                    <input type="range" id="in-eye-distance" min="30" max="150" step="0.5" value="75">
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="in-mouth-width">Mouth Width (px)</label>
+                      <output id="out-mouth-width" for="in-mouth-width">56.0</output>
+                    </div>
+                    <input type="range" id="in-mouth-width" min="20" max="120" step="0.5" value="56">
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="in-face-width">Face Width (px)</label>
+                      <output id="out-face-width" for="in-face-width">160.0</output>
+                    </div>
+                    <input type="range" id="in-face-width" min="80" max="320" step="0.5" value="160">
+                  </div>
+                  <div class="slider-row">
+                    <div class="slider-head">
+                      <label for="in-face-height">Face Height (px)</label>
+                      <output id="out-face-height" for="in-face-height">195.0</output>
+                    </div>
+                    <input type="range" id="in-face-height" min="90" max="380" step="0.5" value="195">
+                  </div>
+                </div>
+                <div class="button-row">
+                  <button type="button" class="btn btn-secondary" id="predict-sliders-btn">Run Prediction on Current Measurements</button>
+                </div>
+              </details>
+            </div>
+
+            <!-- Right Column: Predictions & Ratios -->
+            <div class="card">
+              <h2>2. Extracted Ratios &amp; Model Predictions</h2>
+
+              <div class="ratio-pills" id="ratio-pills">
+                <div class="ratio-pill">
+                  <span class="ratio-name">face_aspect_ratio</span>
+                  <span class="ratio-val" id="val-aspect">—</span>
+                </div>
+                <div class="ratio-pill">
+                  <span class="ratio-name">eye_to_face_ratio</span>
+                  <span class="ratio-val" id="val-eye-ratio">—</span>
+                </div>
+                <div class="ratio-pill">
+                  <span class="ratio-name">mouth_to_face_ratio</span>
+                  <span class="ratio-val" id="val-mouth-ratio">—</span>
+                </div>
+              </div>
+
+              <div id="actual-age-banner" class="actual-banner" hidden></div>
+
+              <div id="prediction-error" class="callout callout-error" hidden></div>
+
+              <div id="prediction-results" class="pred-sections">
+                <div class="pred-block">
+                  <div class="pred-block-head">
+                    <h3>Geometry-Only Models</h3>
+                    <span class="badge">No Demographic Inputs · Test R² = 0.1152</span>
+                  </div>
+                  <div class="pred-cards">
+                    <div class="pred-metric">
+                      <span class="pred-label">Multiple Linear Regression</span>
+                      <span class="pred-number" id="geom-mlr-age">—</span>
+                      <span class="pred-sub">± 15.5 yrs (Test MAE)</span>
+                    </div>
+                    <div class="pred-metric">
+                      <span class="pred-label">Polynomial Regression (deg 2)</span>
+                      <span class="pred-number" id="geom-poly-age">—</span>
+                      <span class="pred-sub">± 15.5 yrs (Test MAE)</span>
+                    </div>
+                    <div class="pred-metric">
+                      <span class="pred-label">Life-Stage (SVM RBF)</span>
+                      <span class="pred-number" id="geom-stage">—</span>
+                      <span class="pred-sub">5 age cohorts</span>
+                    </div>
+                  </div>
+                  <div class="prob-bars" id="geom-probs"></div>
+                </div>
+
+                <div class="pred-block" id="full-model-block" hidden>
+                  <div class="pred-block-head">
+                    <h3>Full Models (Geometry + Demographics)</h3>
+                    <span class="badge badge-accent">1-SE Selected · Test R² = 0.1719</span>
+                  </div>
+                  <div class="pred-cards">
+                    <div class="pred-metric">
+                      <span class="pred-label">Multiple Linear Regression</span>
+                      <span class="pred-number" id="full-mlr-age">—</span>
+                      <span class="pred-sub">± 14.7 yrs (Test MAE)</span>
+                    </div>
+                    <div class="pred-metric">
+                      <span class="pred-label">Polynomial Regression (deg 2)</span>
+                      <span class="pred-number" id="full-poly-age">—</span>
+                      <span class="pred-sub">± 14.7 yrs (Test MAE)</span>
+                    </div>
+                    <div class="pred-metric">
+                      <span class="pred-label">Life-Stage (SVM / RF)</span>
+                      <span class="pred-number" id="full-stage">—</span>
+                      <span class="pred-sub" id="full-stage-sub">SVM RBF / Random Forest</span>
+                    </div>
+                  </div>
+                  <div class="prob-bars" id="full-probs"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BENCHMARKS -->
+      <section id="panel-benchmarks" role="tabpanel" aria-labelledby="tab-benchmarks" class="tab-panel" hidden>
+        <div class="panel-body stack">
+          <div class="card">
+            <h2 id="reg-table-title">Regression Model Benchmarks (Test &amp; Train)</h2>
+            <p class="muted-meta">From <code>data/processed/ce2_model_results.csv</code> (Notebooks 13–14). Multiple LR is selected over Polynomial Degree 2 via the 1-SE rule.</p>
+            <div tabindex="0" role="region" aria-labelledby="reg-table-title" class="table-wrapper" id="reg-table-wrap"></div>
+          </div>
+
+          <div class="two-col-cards">
+            <div class="card">
+              <h2 id="ablation-table-title">Feature Ablation Study</h2>
+              <p class="muted-meta">From <code>ce2_ablation_results.csv</code> — marginal gain from demographics vs. facial geometry.</p>
+              <div tabindex="0" role="region" aria-labelledby="ablation-table-title" class="table-wrapper" id="ablation-table-wrap"></div>
+            </div>
+            <div class="card">
+              <h2 id="bv-table-title">Bias-Variance Decomposition</h2>
+              <p class="muted-meta">From <code>ce2_bias_variance_results.csv</code> (Notebook 16) — variance explodes at degree 4.</p>
+              <div tabindex="0" role="region" aria-labelledby="bv-table-title" class="table-wrapper" id="bv-table-wrap"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 id="cv-table-title">5-Fold Cross-Validation Summary</h2>
+            <p class="muted-meta">From <code>ce2_cv_results.csv</code> (Notebook 15).</p>
+            <div tabindex="0" role="region" aria-labelledby="cv-table-title" class="table-wrapper" id="cv-table-wrap"></div>
+          </div>
+
+          <div class="card">
+            <h2 id="clf-table-title">Life-Stage Classification Benchmarks (5 Age Cohorts)</h2>
+            <p class="muted-meta">From <code>ce2_classification_results.csv</code> (Notebook 17) — sorted by Macro F1.</p>
+            <div tabindex="0" role="region" aria-labelledby="clf-table-title" class="table-wrapper" id="clf-table-wrap"></div>
+          </div>
+
+          <div class="card">
+            <h2 id="cluster-table-title">Unsupervised Clustering &amp; Geometric PCA</h2>
+            <p class="muted-meta">From <code>ce2_clustering_results.csv</code> (Notebook 18) — near-zero ARI/NMI confirms geometric clusters do not align with age groups.</p>
+            <div tabindex="0" role="region" aria-labelledby="cluster-table-title" class="table-wrapper" id="cluster-table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FAIRNESS & ETHICS -->
+      <section id="panel-fairness" role="tabpanel" aria-labelledby="tab-fairness" class="tab-panel" hidden>
+        <div class="panel-body stack">
+          <div class="card">
+            <h2 id="fairness-table-title">Subgroup Fairness &amp; Error Parity (Holdout Test Set, N = 600)</h2>
+            <p class="muted-meta">
+              From <code>data/processed/ce2_subgroup_results.csv</code> (Notebook 19). Note negative MAE gain for <code>Race_1</code> (-0.73 yrs) and small sample warning for <code>Race_4</code> (N = 37).
+            </p>
+            <div tabindex="0" role="region" aria-labelledby="fairness-table-title" class="table-wrapper" id="fairness-table-wrap"></div>
+          </div>
+
+          <div class="card">
+            <h2>Ethical Considerations &amp; Deployment Boundaries (Notebook 19)</h2>
+            <ul class="ethics-list">
+              <li><strong>Biometric privacy:</strong> Facial images and landmarks are biometric data; raw images are excluded from version control and only derived geometric ratios are persisted in <code>data/processed/</code>.</li>
+              <li><strong>Representation imbalance:</strong> In the extracted sample, <code>Race_0</code> accounts for ~43.6–44.8% while <code>Race_4</code> is ~6.2–7.5%, race categories are coarse, and gender is encoded as binary.</li>
+              <li><strong>Sensitive demographic inputs:</strong> Using gender and race as predictors improves test $R^2$ from 0.1152 to 0.1719 (ablation), but introduces legal and fairness concerns if deployed.</li>
+              <li><strong>Real-world risk:</strong> An average error of ~14.7 years (ranging from 6.3 to 18.6 years across subgroups) is unsuitable for age verification, profiling, or automated decisions.</li>
+              <li><strong>Error parity vs. demographic parity:</strong> This audit evaluates regression error parity (MAE, RMSE, mean signed error, 95% bootstrap CI); demographic parity applies to discrete decision policies.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: VISUALIZATIONS GALLERY -->
+      <section id="panel-gallery" role="tabpanel" aria-labelledby="tab-gallery" class="tab-panel" hidden>
+        <div class="panel-body stack">
+          <div class="gallery-toolbar">
+            <div class="filter-chips" role="group" aria-label="Filter visualizations by phase" id="viz-filters"></div>
+            <p class="muted-meta" id="viz-count"></p>
+          </div>
+          <div class="viz-grid" id="viz-grid"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Native Accessible Lightbox Dialog -->
+  <dialog id="viz-dialog" closedby="any" aria-labelledby="viz-dialog-title">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow" id="viz-dialog-section"></p>
+        <h1 id="viz-dialog-title">Visualization Preview</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn btn-secondary" autofocus>Close</button>
+      </form>
+    </div>
+    <div class="dialog-media">
+      <img id="viz-dialog-img" alt="">
+    </div>
+    <p class="muted-meta" id="viz-dialog-filename"></p>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>
