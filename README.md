@@ -165,3 +165,16 @@ facial-feature-analysis-ml/
 - **Matplotlib:** Data distribution histograms, bar charts, and scatter plot visualizations.
 - **OpenCV (`cv2.FaceDetectorYN` / YuNet):** Deep learning-based face detection and facial landmark extraction.
 - **Scikit-Learn:** Categorical pre-processing (`OneHotEncoder`).
+
+## Interactive Web UI (Explorer & Sandbox)
+A lightweight local web UI (`app.py` + `ui/`) is included to explore CE1/CE2 results and test YuNet landmark extraction without extra package installations:
+
+```bash
+./venv/bin/python app.py
+```
+
+Then open `http://127.0.0.1:8501` in your browser (override the port via `PORT=8502 ./venv/bin/python app.py`). Features include:
+- **Landmark & Prediction Sandbox:** Upload a face image for local YuNet landmark detection + ratio computation, load real holdout records from `X_test.csv`, or adjust geometric sliders with an ablation toggle for Geometry-Only vs. Full Models.
+- **Model Benchmarks:** Interactive tables for Regression, 5-Fold CV, Ablation, Bias-Variance, Life-Stage Classification, and Clustering/PCA results.
+- **Fairness & Ethics:** Subgroup error parity metrics (`ce2_subgroup_results.csv`) and deployment limitations.
+- **Visualizations Gallery:** Filterable gallery and lightbox viewer for all 31 saved figures in `visualizations/`.
